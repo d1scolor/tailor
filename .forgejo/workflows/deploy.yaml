@@ -3,6 +3,8 @@ name: Deploy image
 on:
   push:
     branches: [main]
+    # The release commit below changes only this file.
+    paths-ignore: [deploy/compose.portainer.yaml]
   workflow_dispatch:
 
 concurrency:
@@ -50,11 +52,12 @@ jobs:
           docker push "$IMAGE"
           manifest="$(docker buildx imagetools inspect "$IMAGE" --format '{{json .Manifest}}')"
           digest="$(printf '%s\n' "$manifest" | python3 -c 'import json, sys; print(json.load(sys.stdin)["digest"])')"
-          printf 'PUBLISHED_IMAGE=%s@%s\n' "${IMAGE%:*}" "$digest" >> "$FORGEJO_ENV"
+          printf 'DIGEST=%s\n' "$digest" >> "$FORGEJO_ENV"
 
-      - name: Pin the Portainer stack to this image
+      - name: Release the image to Portainer
         run: |
           set -eu
+          printf '%s\n' "$DIGEST" | grep -Eq '^sha256:[0-9a-f]{64}$'
           auth_dir="$(mktemp -d)"
           trap 'rm -rf "$auth_dir"' EXIT
           cat > "$auth_dir/askpass" <<'ASKPASS'
@@ -67,4 +70,19 @@ jobs:
           ASKPASS
           chmod 700 "$auth_dir/askpass"
           export GIT_ASKPASS="$auth_dir/askpass" GIT_TERMINAL_PROMPT=0
-          bash scripts/update-portainer-branch.sh "$FORGEJO_SHA" "$PUBLISHED_IMAGE"
+          main_ref="$(git ls-remote --exit-code origin refs/heads/main)"
+          if [ "${main_ref%%[[:space:]]*}" != "$FORGEJO_SHA" ]; then
+            echo "A newer main commit exists; its build will release instead."
+            exit 0
+          fi
+          file=deploy/compose.portainer.yaml
+          sed -i.bak "s|^\(    image: \"\${TAILOR_IMAGE_REPOSITORY[^}]*}\).*|\1@$DIGEST\"|" "$file"
+          rm "$file.bak"
+          grep -Fq "@$DIGEST\"" "$file"
+          if git diff --quiet -- "$file"; then
+            echo "This image is already released"
+            exit 0
+          fi
+          git -c user.name='Forgejo Actions' -c user.email='forgejo-actions@noreply.invalid' \
+            commit --quiet -m "Release $FORGEJO_SHA" -- "$file"
+          git push origin HEAD:refs/heads/main

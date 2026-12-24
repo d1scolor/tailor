@@ -74,12 +74,13 @@ The public Compose example continues to use `latest`.
 The private deployment uses Forgejo; GitHub remains the public repository and
 publishes the public images and releases. Pushing `main` to Forgejo runs
 `.forgejo/workflows/deploy.yaml`, which checks, builds and smoke-tests a
-`linux/amd64` image and pushes it to the Forgejo registry. It then writes
-`compose.yaml`, pinned to that image's digest, to the generated `portainer`
-branch. Portainer polls the branch and redeploys when it changes. Do not edit
-the branch by hand; change `deploy/compose.portainer.yaml` on `main` instead.
+`linux/amd64` image and pushes it to the Forgejo registry. It then commits the
+image digest to `deploy/compose.portainer.yaml` on `main`. Portainer polls
+`main` and redeploys when the file changes. A failed build does not change the
+running deployment. Pull the release commit before the next push.
 
 ```bash
+git pull --rebase forgejo main
 git push forgejo main   # deploy
 git push origin main    # update the public repository
 ```
@@ -117,27 +118,27 @@ Forgejo. Keep regular backups of the data directory; see
 3. In Portainer, add a stack from a **Git repository**:
    - Repository URL: the HTTPS URL of the Forgejo repository, with read
      credentials if it is private. Add its registry to Portainer too.
-   - Reference: `refs/heads/portainer`
-   - Compose path: `compose.yaml`
-   - GitOps updates: **Polling**, for example every `5m`
+   - Reference: `refs/heads/main`
+   - Compose path: `deploy/compose.portainer.yaml`
+   - GitOps updates: **Polling**, for example every `1m`
 4. Set the stack's environment variables:
 
    | Variable | Value |
    | --- | --- |
+   | `TAILOR_IMAGE_REPOSITORY` | Required. `<forgejo-host>/<owner>/tailor`, in lowercase and without a tag |
    | `TAILOR_DATA_DIR` | Required. Absolute host path, for example `/var/local/tailor/data` |
    | `BASE_URL` | Required. The same address as before |
    | `TAILOR_BIND_ADDRESS` | Defaults to `127.0.0.1` |
    | `TAILOR_HOST_PORT` | Defaults to `3000` |
 
-   The optional settings in `.env.example` also apply, except `TAILOR_IMAGE`,
-   which CI sets. A new installation needs an existing empty
-   directory owned by UID 1000, `INITIAL_USERNAME` and `INITIAL_PASSWORD`.
+   The optional settings in `.env.example` also apply, except
+   `TAILOR_IMAGE`. A new installation needs an existing empty directory owned by
+   UID 1000, `INITIAL_USERNAME` and `INITIAL_PASSWORD`.
 
 ### Roll back
 
-Revert the bad change on `main`. For an immediate rollback, run
-`git revert` on the latest `portainer` commit and push that branch. The next
-successful Forgejo `main` build replaces it.
+Revert the latest `Release` commit on Forgejo `main` and push. This restores the
+previous image without a new build. The next successful build replaces it.
 
 ## Create a stable release
 

@@ -1,8 +1,9 @@
-# Template for the generated `portainer` branch. CI replaces the image line with
-# a published digest. The source is also public on GitHub: set values in Portainer, not here.
+# Portainer polls this file on Forgejo's main branch. Each successful build commits
+# the new image digest here. The source is also public on GitHub: set values in
+# Portainer, not here.
 services:
   tailor:
-    image: "${TAILOR_IMAGE:?Set TAILOR_IMAGE to a published image reference}"
+    image: "${TAILOR_IMAGE_REPOSITORY:?Set TAILOR_IMAGE_REPOSITORY to the registry path without a tag}:sha-b67f039b6f006a9d22bc661d31c17558ee14eaaa"
     container_name: tailor
     restart: unless-stopped
     ports:

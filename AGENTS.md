@@ -87,7 +87,7 @@ Projects are special: they link to fabrics, patterns, and materials, consume rem
 - The app is expected to sit behind the user's reverse proxy.
 - Read `docs/RELEASING.md` before publishing, promoting, or rolling back a release.
 - Successful `main` builds publish immutable `sha-*` images and may advance `edge`; stable tags promote an existing image to semantic-version tags and `latest`.
-- Pushing `main` to the `forgejo` remote builds an amd64 image and updates the generated `portainer` branch there, which Portainer polls to redeploy. GitHub (`origin`) handles public images and releases. Edit `deploy/compose.portainer.yaml`, never that branch.
+- Pushing `main` to the `forgejo` remote builds and tests an amd64 image, then commits its digest to `deploy/compose.portainer.yaml`, which Portainer polls. Pull that release commit before pushing again. GitHub (`origin`) handles public images and releases.
 - Do not build or overwrite `latest` manually. Stable releases must promote the exact SHA image already tested from `main`.
 
 ## Git And Commits
