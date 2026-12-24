@@ -1,28 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canShareImages, shareGarmentPreview } from "./garment-preview";
+import { canShareImages, shareImages } from "./garment-preview";
 
 const files = [new File(["a"], "fabric.jpg"), new File(["b"], "pattern.jpg")];
 
-test("the prompt copy and share sheet both start during the tap", async () => {
-  const calls: string[] = [];
-  const result = shareGarmentPreview(files, "prompt", {
-    clipboard: { writeText: async (text) => void calls.push(`copy:${text}`) },
-    share: async (data) => void calls.push(`share:${data.files?.map((file) => file.name)}:${data.text}`)
-  });
-  assert.deepEqual(calls, ["copy:prompt", "share:fabric.jpg,pattern.jpg:undefined"]);
-  assert.deepEqual(await result, { status: "shared", promptCopied: true });
+test("only the photos are shared, during the tap", async () => {
+  const calls: ShareData[] = [];
+  const result = shareImages(files, { share: async (data) => void calls.push(data) });
+  assert.deepEqual(calls, [{ files }]);
+  assert.equal(await result, true);
 });
 
-test("cancelled shares, failed shares, and blocked clipboards are distinguished", async () => {
+test("cancelling a share is not a failure", async () => {
   const reject = (name: string) => async () => {
     throw new DOMException("", name);
   };
-  const copy = { writeText: async () => undefined };
-  assert.deepEqual(await shareGarmentPreview(files, "", { clipboard: copy, share: reject("AbortError") }), { status: "cancelled", promptCopied: true });
-  assert.deepEqual(await shareGarmentPreview(files, "", { clipboard: copy, share: reject("NotAllowedError") }), { status: "failed", promptCopied: true });
-  assert.deepEqual(await shareGarmentPreview(files, "", { clipboard: { writeText: reject("NotAllowedError") }, share: async () => undefined }), { status: "shared", promptCopied: false });
-  assert.deepEqual(await shareGarmentPreview(files, "", { share: async () => undefined }), { status: "shared", promptCopied: false });
+  assert.equal(await shareImages(files, { share: reject("AbortError") }), true);
+  assert.equal(await shareImages(files, { share: reject("NotAllowedError") }), false);
 });
 
 test("sharing is offered only when image files are supported", () => {

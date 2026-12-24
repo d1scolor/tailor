@@ -420,11 +420,8 @@
     "fabricPhoto": "Foto de la tela",
     "patternPhoto": "Foto del patrón",
     "choose": "Desde Tailor",
-    "prompt": "Prompt",
     "share": "Compartir",
-    "promptNotCopied": "No se pudo copiar el prompt. Cópialo del campo de arriba.",
     "shareFailed": "No se pudo compartir",
-    "photoFailed": "No se pudo preparar la foto",
-    "promptText": "Una de las imágenes adjuntas muestra una tela y la otra un patrón de costura. Genera una foto realista de la prenda terminada. Usa el diseño de la imagen del patrón y la tela de la imagen de la tela. Conserva los colores, la textura y el estampado de la tela."
+    "photoFailed": "No se pudo preparar la foto"
   }
 }

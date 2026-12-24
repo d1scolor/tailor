@@ -420,11 +420,8 @@
     "fabricPhoto": "Stoffoto",
     "patternPhoto": "Patroonfoto",
     "choose": "Uit Tailor",
-    "prompt": "Prompt",
     "share": "Delen",
-    "promptNotCopied": "De prompt kon niet worden gekopieerd. Kopieer hem uit het veld hierboven.",
     "shareFailed": "Delen is mislukt",
-    "photoFailed": "De foto kon niet worden voorbereid",
-    "promptText": "De ene bijgevoegde afbeelding toont een stof en de andere een naaipatroon. Genereer een realistische foto van het voltooide kledingstuk. Gebruik het ontwerp uit de patroonafbeelding en de stof uit de stofafbeelding. Behoud de kleuren, structuur en print van de stof."
+    "photoFailed": "De foto kon niet worden voorbereid"
   }
 }

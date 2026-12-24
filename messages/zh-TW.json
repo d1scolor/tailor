@@ -420,11 +420,8 @@
     "fabricPhoto": "布料照片",
     "patternPhoto": "紙型照片",
     "choose": "從 Tailor 選擇",
-    "prompt": "提示詞",
     "share": "分享",
-    "promptNotCopied": "無法複製提示詞，請從上方文字欄位複製。",
     "shareFailed": "分享失敗",
-    "photoFailed": "無法處理照片",
-    "promptText": "附圖中一張是布料，另一張是縫紉紙型。請產生一張成衣的逼真照片。款式以紙型圖片為準，布料以布料圖片為準，並保留布料的顏色、質感和印花。"
+    "photoFailed": "無法處理照片"
   }
 }

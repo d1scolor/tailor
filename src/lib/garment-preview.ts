@@ -3,10 +3,7 @@ const maxEdge = 1600;
 type ShareNavigator = {
   canShare?: (data: ShareData) => boolean;
   share?: (data: ShareData) => Promise<void>;
-  clipboard?: Pick<Clipboard, "writeText">;
 };
-
-export type ShareResult = { status: "shared" | "cancelled" | "failed"; promptCopied: boolean };
 
 export function canShareImages(nav: ShareNavigator = navigator) {
   if (!nav.share || !nav.canShare) return false;
@@ -37,20 +34,12 @@ export async function toShareFile(source: Blob, filename: string) {
   }
 }
 
-/**
- * Copy the prompt and open the share sheet. The prompt is not shared as text because iOS
- * apps can drop it or the files. Both calls must start before any await: Safari only
- * allows them during the tap.
- */
-export async function shareGarmentPreview(files: File[], prompt: string, nav: ShareNavigator = navigator): Promise<ShareResult> {
-  const copying = nav.clipboard
-    ? nav.clipboard.writeText(prompt).then(() => true, () => false)
-    : Promise.resolve(false);
-  let status: ShareResult["status"] = "shared";
+/** Open the share sheet. Returns false if sharing failed; cancelling is not a failure. */
+export async function shareImages(files: File[], nav: ShareNavigator = navigator) {
   try {
     await nav.share!({ files });
+    return true;
   } catch (error) {
-    status = error instanceof Error && error.name === "AbortError" ? "cancelled" : "failed";
+    return error instanceof Error && error.name === "AbortError";
   }
-  return { status, promptCopied: await copying };
 }

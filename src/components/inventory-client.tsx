@@ -37,7 +37,7 @@ import type {
   SummaryDisplayModes
 } from "@/lib/summary-display";
 import type { InventoryPageSize } from "@/lib/pagination";
-import { canShareImages, shareGarmentPreview, toShareFile } from "@/lib/garment-preview";
+import { canShareImages, shareImages, toShareFile } from "@/lib/garment-preview";
 
 type AnyItem = Record<string, any>;
 type MetaItem = {
@@ -3045,7 +3045,6 @@ function GarmentPreview({ item, kind, unitSystem, onClose }: { item: AnyItem; ki
   const [other, setOther] = useState<PreviewSource | null>(null);
   const [ownFile, setOwnFile] = useState<File | null>(null);
   const [otherFile, setOtherFile] = useState<File | null>(null);
-  const [prompt, setPrompt] = useState(() => t("garmentPreview.promptText"));
   const [picker, setPicker] = useState<{ items: AnyItem[]; tags: MetaItem[] } | null>(null);
   const [loadingPicker, setLoadingPicker] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -3076,10 +3075,9 @@ function GarmentPreview({ item, kind, unitSystem, onClose }: { item: AnyItem; ki
     setSharing(true);
     setMessage(null);
     const files = kind === "fabrics" ? [ownFile, otherFile] : [otherFile, ownFile];
-    const result = await shareGarmentPreview(files, prompt);
+    const shared = await shareImages(files);
     setSharing(false);
-    if (result.status === "failed") setMessage(t("garmentPreview.shareFailed"));
-    else if (!result.promptCopied) setMessage(t("garmentPreview.promptNotCopied"));
+    if (!shared) setMessage(t("garmentPreview.shareFailed"));
   }
 
   const slots: Record<GarmentKind, ReactNode> = {
@@ -3137,10 +3135,6 @@ function GarmentPreview({ item, kind, unitSystem, onClose }: { item: AnyItem; ki
           <div className="min-h-0 space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain px-4 pb-4">
             {slots.fabrics}
             {slots.patterns}
-            <label className="block space-y-1 text-sm font-medium">
-              <span>{t("garmentPreview.prompt")}</span>
-              <Textarea rows={5} value={prompt} onChange={(event) => setPrompt(event.target.value)} />
-            </label>
           </div>
           <div className="shrink-0 border-t border-border px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
             {message ? <p role="alert" className="mb-2 text-sm text-destructive">{message}</p> : null}

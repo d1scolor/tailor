@@ -420,11 +420,8 @@
     "fabricPhoto": "Stofffoto",
     "patternPhoto": "Schnittmusterfoto",
     "choose": "Aus Tailor",
-    "prompt": "Prompt",
     "share": "Teilen",
-    "promptNotCopied": "Der Prompt konnte nicht kopiert werden. Kopiere ihn aus dem Feld oben.",
     "shareFailed": "Teilen fehlgeschlagen",
-    "photoFailed": "Das Foto konnte nicht vorbereitet werden",
-    "promptText": "Ein angehängtes Bild zeigt einen Stoff, das andere ein Schnittmuster. Erstelle ein realistisches Foto des fertigen Kleidungsstücks. Verwende das Design aus dem Schnittmusterbild und den Stoff aus dem Stoffbild. Behalte Farben, Struktur und Muster des Stoffs bei."
+    "photoFailed": "Das Foto konnte nicht vorbereitet werden"
   }
 }
