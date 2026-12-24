@@ -27,6 +27,8 @@ jobs:
           test "$registry" != "$FORGEJO_SERVER_URL"
           repository="$(printf '%s' "$FORGEJO_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
           image="$registry/$repository:sha-$FORGEJO_SHA"
+          # The runner's checkout is owner-only, but the app runs as a non-root user.
+          chmod -R a+rX .
           docker buildx build --platform linux/amd64 --target verify .
           docker buildx build --platform linux/amd64 --load --tag "$image" \
             --label "org.opencontainers.image.revision=$FORGEJO_SHA" .
