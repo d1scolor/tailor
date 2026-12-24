@@ -31,7 +31,8 @@ export async function GET(request: NextRequest) {
     }
     fs.cpSync(photosDir, path.join(temp, "photos"), { recursive: true, force: true });
     const archive = path.join(temp, "tailor-backup.tar.gz");
-    await tar.c({ cwd: temp, gzip: true, file: archive }, ["db", "photos"]);
+    // strict: a missing or unreadable file must fail the backup, not just warn.
+    await tar.create({ cwd: temp, gzip: true, strict: true, file: archive }, ["db", "photos"]);
     const stream = fs.createReadStream(archive);
     stream.once("close", () => fs.rmSync(temp, { recursive: true, force: true }));
     cleanupAfterStream = true;

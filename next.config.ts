@@ -6,6 +6,8 @@ const withNextIntl = createNextIntlPlugin("./src/lib/i18n/request.ts");
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // Photos are resized on upload. This also disables the public /_next/image endpoint.
+  images: { unoptimized: true },
   async headers() {
     return [
       {

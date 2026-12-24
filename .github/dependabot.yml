@@ -10,11 +10,25 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # Match the Node 24 runtime.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # typescript-eslint must support the new major first.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Version 13 compiles during install, which the slim image cannot do.
+      - dependency-name: better-sqlite3
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Move between Node LTS releases deliberately.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /

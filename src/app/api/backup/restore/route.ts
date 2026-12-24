@@ -49,9 +49,10 @@ export async function POST(request: NextRequest) {
     let invalidEntry = false;
     let extractedBytes = 0;
     let entryCount = 0;
-    await tar.t({
+    await tar.list({
       file: archivePath,
-      onentry(entry) {
+      strict: true,
+      onEntry(entry) {
         entryCount += 1;
         extractedBytes += entry.size;
         if (!isSafeBackupEntry(entry.path, entry.type)) invalidEntry = true;
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest) {
     if (invalidEntry || entryCount > 100_000 || extractedBytes > maxBackupBytes) {
       return Response.json({ error: "invalid_backup" }, { status: 400 });
     }
-    await tar.x({
+    await tar.extract({
       file: archivePath,
       cwd: staging,
       strict: true,
