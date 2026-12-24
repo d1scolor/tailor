@@ -414,5 +414,17 @@
       "roll": "{count, plural, one {# roll} other {# rolls}}",
       "unspecified": "{count, number}"
     }
+  },
+  "garmentPreview": {
+    "action": "Preview garment",
+    "fabricPhoto": "Fabric photo",
+    "patternPhoto": "Pattern photo",
+    "choose": "From Tailor",
+    "prompt": "Prompt",
+    "share": "Share",
+    "promptNotCopied": "The prompt could not be copied. Copy it from the field above.",
+    "shareFailed": "Sharing failed",
+    "photoFailed": "The photo could not be prepared",
+    "promptText": "One attached image shows a fabric and the other shows a sewing pattern. Generate a realistic photo of the finished garment. Use the garment design from the pattern image and the fabric from the fabric image. Keep the fabric's colours, texture and print."
   }
 }

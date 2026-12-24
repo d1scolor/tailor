@@ -414,5 +414,17 @@
       "roll": "{count, plural, one {# rolo} other {# rolos}}",
       "unspecified": "{count, number}"
     }
+  },
+  "garmentPreview": {
+    "action": "Prévia da peça",
+    "fabricPhoto": "Foto do tecido",
+    "patternPhoto": "Foto do molde",
+    "choose": "Do Tailor",
+    "prompt": "Prompt",
+    "share": "Compartilhar",
+    "promptNotCopied": "Não foi possível copiar o prompt. Copie-o do campo acima.",
+    "shareFailed": "Falha ao compartilhar",
+    "photoFailed": "Não foi possível preparar a foto",
+    "promptText": "Uma das imagens anexadas mostra um tecido e a outra, um molde de costura. Gere uma foto realista da peça pronta. Use o modelo da imagem do molde e o tecido da imagem do tecido. Mantenha as cores, a textura e a estampa do tecido."
   }
 }

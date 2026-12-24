@@ -414,5 +414,17 @@
       "roll": "{count, number} 卷",
       "unspecified": "{count, number}"
     }
+  },
+  "garmentPreview": {
+    "action": "預覽成衣",
+    "fabricPhoto": "布料相片",
+    "patternPhoto": "紙樣相片",
+    "choose": "從 Tailor 選擇",
+    "prompt": "提示詞",
+    "share": "分享",
+    "promptNotCopied": "無法複製提示詞，請從上方文字欄複製。",
+    "shareFailed": "分享失敗",
+    "photoFailed": "無法處理相片",
+    "promptText": "附圖中一張是布料，另一張是縫紉紙樣。請生成一張成衣的逼真相片。款式以紙樣圖片為準，布料以布料圖片為準，並保留布料的顏色、質感和印花。"
   }
 }

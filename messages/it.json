@@ -414,5 +414,17 @@
       "roll": "{count, plural, one {# rotolo} other {# rotoli}}",
       "unspecified": "{count, number}"
     }
+  },
+  "garmentPreview": {
+    "action": "Anteprima del capo",
+    "fabricPhoto": "Foto del tessuto",
+    "patternPhoto": "Foto del cartamodello",
+    "choose": "Da Tailor",
+    "prompt": "Prompt",
+    "share": "Condividi",
+    "promptNotCopied": "Impossibile copiare il prompt. Copialo dal campo qui sopra.",
+    "shareFailed": "Condivisione non riuscita",
+    "photoFailed": "Impossibile preparare la foto",
+    "promptText": "Una delle immagini allegate mostra un tessuto e l'altra un cartamodello. Genera una foto realistica del capo finito. Usa il modello dell'immagine del cartamodello e il tessuto dell'immagine del tessuto. Mantieni i colori, la trama e la stampa del tessuto."
   }
 }

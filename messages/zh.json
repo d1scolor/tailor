@@ -414,5 +414,17 @@
       "roll": "{count, number} 卷",
       "unspecified": "{count, number}"
     }
+  },
+  "garmentPreview": {
+    "action": "预览成衣",
+    "fabricPhoto": "布料照片",
+    "patternPhoto": "纸样照片",
+    "choose": "从 Tailor 选择",
+    "prompt": "提示词",
+    "share": "分享",
+    "promptNotCopied": "无法复制提示词，请从上方文本框中复制。",
+    "shareFailed": "分享失败",
+    "photoFailed": "无法处理照片",
+    "promptText": "附图中一张是布料，另一张是缝纫纸样。请生成一张成衣的逼真照片。款式以纸样图片为准，面料以布料图片为准，并保留布料的颜色、质感和印花。"
   }
 }

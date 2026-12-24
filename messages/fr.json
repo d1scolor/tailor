@@ -414,5 +414,17 @@
       "roll": "{count, plural, one {# rouleau} other {# rouleaux}}",
       "unspecified": "{count, number}"
     }
+  },
+  "garmentPreview": {
+    "action": "Aperçu du vêtement",
+    "fabricPhoto": "Photo du tissu",
+    "patternPhoto": "Photo du patron",
+    "choose": "Depuis Tailor",
+    "prompt": "Prompt",
+    "share": "Partager",
+    "promptNotCopied": "Impossible de copier le prompt. Copiez-le depuis le champ ci-dessus.",
+    "shareFailed": "Échec du partage",
+    "photoFailed": "Impossible de préparer la photo",
+    "promptText": "L'une des images jointes montre un tissu et l'autre un patron de couture. Génère une photo réaliste du vêtement terminé. Utilise le modèle de l'image du patron et le tissu de l'image du tissu. Conserve les couleurs, la texture et le motif du tissu."
   }
 }

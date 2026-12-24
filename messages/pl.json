@@ -414,5 +414,17 @@
       "roll": "{count, plural, one {# rolka} few {# rolki} many {# rolek} other {# rolki}}",
       "unspecified": "{count, number}"
     }
+  },
+  "garmentPreview": {
+    "action": "Podgląd ubrania",
+    "fabricPhoto": "Zdjęcie tkaniny",
+    "patternPhoto": "Zdjęcie wykroju",
+    "choose": "Z Tailor",
+    "prompt": "Prompt",
+    "share": "Udostępnij",
+    "promptNotCopied": "Nie udało się skopiować promptu. Skopiuj go z pola powyżej.",
+    "shareFailed": "Nie udało się udostępnić",
+    "photoFailed": "Nie udało się przygotować zdjęcia",
+    "promptText": "Jeden z załączonych obrazów przedstawia tkaninę, a drugi wykrój krawiecki. Wygeneruj realistyczne zdjęcie gotowego ubrania. Użyj fasonu z obrazu wykroju i tkaniny z obrazu tkaniny. Zachowaj kolory, fakturę i wzór tkaniny."
   }
 }

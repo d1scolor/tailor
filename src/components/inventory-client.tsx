@@ -3,7 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
-import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Grid2X2, List, Pencil, Plus, Search, SlidersHorizontal, Star, Trash2, X } from "lucide-react";
+import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Grid2X2, List, Pencil, Plus, Search, Share, SlidersHorizontal, Star, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Select, Textarea } from "@/components/ui/input";
@@ -37,6 +37,7 @@ import type {
   SummaryDisplayModes
 } from "@/lib/summary-display";
 import type { InventoryPageSize } from "@/lib/pagination";
+import { canShareImages, shareGarmentPreview, toShareFile } from "@/lib/garment-preview";
 
 type AnyItem = Record<string, any>;
 type MetaItem = {
@@ -176,6 +177,7 @@ type DetailProps = {
   unitSystem: UnitSystem;
   onEdit: () => void;
   onDuplicate?: () => void;
+  onPreviewGarment?: () => void;
   onDelete: () => void;
   onClose: () => void;
   onOpenPhoto: (photos: string[], index: number) => void;
@@ -386,6 +388,8 @@ export function InventoryClient(props: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+  const [canPreviewGarment, setCanPreviewGarment] = useState(false);
+  const [previewItem, setPreviewItem] = useState<AnyItem | null>(null);
   const [stagedPhotoFiles, setStagedPhotoFiles] = useState<StagedPhoto[]>([]);
   const [removedPhotoIds, setRemovedPhotoIds] = useState<string[]>([]);
   const [tagList, setTagList] = useState(props.tags);
@@ -430,6 +434,7 @@ export function InventoryClient(props: Props) {
       if (event.key !== "Escape") return;
       if (confirmDelete) setConfirmDelete(null);
       else if (lightbox) setLightbox(null);
+      else if (previewItem) setPreviewItem(null);
       else if (filterOpen) setFilterOpen(false);
       else if (editing) {
         requestCloseEditor();
@@ -445,6 +450,7 @@ export function InventoryClient(props: Props) {
     editing,
     selected,
     lightbox,
+    previewItem,
     filterOpen,
     confirmDelete,
     stagedPhotoFiles,
@@ -459,6 +465,8 @@ export function InventoryClient(props: Props) {
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     };
   }, []);
+
+  useEffect(() => setCanPreviewGarment(canShareImages()), []);
 
   useLayoutEffect(() => {
     if (!editing) {
@@ -975,11 +983,22 @@ export function InventoryClient(props: Props) {
             unitSystem={unitSystem}
             onEdit={() => openEdit(selected)}
             onDuplicate={props.kind === "projects" ? undefined : () => duplicate(selected)}
+            onPreviewGarment={
+              canPreviewGarment && (props.kind === "fabrics" || props.kind === "patterns") && selected.photos?.length
+                ? () => setPreviewItem(selected)
+                : undefined
+            }
             onDelete={() => setConfirmDelete(selected)}
             onClose={closeSelected}
             onOpenPhoto={openLightbox}
             onUploaded={() => refreshOpenItem(selected.id)}
           />
+        </ModalPortal>
+      ) : null}
+
+      {previewItem && (props.kind === "fabrics" || props.kind === "patterns") ? (
+        <ModalPortal>
+          <GarmentPreview item={previewItem} kind={props.kind} unitSystem={unitSystem} onClose={() => setPreviewItem(null)} />
         </ModalPortal>
       ) : null}
 
@@ -1664,6 +1683,8 @@ function ResourcePicker({
   title,
   initialItems,
   selectedIds,
+  singleSelect = false,
+  requirePhoto = false,
   resources,
   unitSystem,
   onItemClick,
@@ -1673,6 +1694,8 @@ function ResourcePicker({
   title: string;
   initialItems: AnyItem[];
   selectedIds: number[];
+  singleSelect?: boolean;
+  requirePhoto?: boolean;
   resources: BrowserResources;
   unitSystem: UnitSystem;
   onItemClick: (item: AnyItem) => void;
@@ -1686,6 +1709,7 @@ function ResourcePicker({
   const [view, setView] = useState<"grid" | "list">("grid");
   const [filters, setFilters] = useState<Filters>(() => emptyFilters());
   const [filterOpen, setFilterOpen] = useState(false);
+  const visibleItems = requirePhoto ? items.filter((item) => item.photos?.length) : items;
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const refreshSeqRef = useRef(0);
   const browserResources = {
@@ -1756,14 +1780,14 @@ function ResourcePicker({
         <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain pr-0 md:pr-1">
           <InventoryBrowserView
             kind={kind}
-            items={items}
+            items={visibleItems}
             query={query}
             sort={sort}
             dir={dir}
             view={view}
             page={1}
             pageSize="all"
-            totalItems={items.length}
+            totalItems={visibleItems.length}
             showPagination={false}
             filters={filters}
             filterOpen={filterOpen}
@@ -1792,14 +1816,20 @@ function ResourcePicker({
             onItemClick={onItemClick}
           />
         </div>
-        <div className="mt-3 flex justify-end border-t border-border pt-3">
-          <Button type="button" onClick={onClose}>
-            {t("common.apply")}
-          </Button>
-        </div>
+        {singleSelect ? null : (
+          <div className="mt-3 flex justify-end border-t border-border pt-3">
+            <Button type="button" onClick={onClose}>
+              {t("common.apply")}
+            </Button>
+          </div>
+        )}
       </Card>
     </div>
   );
+}
+
+function distinctValues(items: AnyItem[], key: string) {
+  return [...new Set(items.map((item) => item[key]).filter(Boolean))].sort() as string[];
 }
 
 function selectedOptionItems(options: AnyItem[], selectedIds: number[]) {
@@ -2679,6 +2709,7 @@ function Detail({
   unitSystem,
   onEdit,
   onDuplicate,
+  onPreviewGarment,
   onDelete,
   onClose,
   onOpenPhoto,
@@ -2715,6 +2746,12 @@ function Detail({
         </div>
         <ColorSwatches colors={item.colors ?? []} className="mt-3" />
         <PhotoStrip item={item} kind={kind} readOnly onUploaded={onUploaded} onOpenPhoto={onOpenPhoto} />
+        {onPreviewGarment ? (
+          <Button variant="secondary" className="mt-3 w-full" onClick={onPreviewGarment}>
+            <Share className="h-4 w-4" aria-hidden />
+            {t("garmentPreview.action")}
+          </Button>
+        ) : null}
         {kind === "projects" ? (
           <ProjectLinkedDetails
             item={item}
@@ -2993,6 +3030,253 @@ function PhotoStrip({
   );
 }
 
+type GarmentKind = Extract<Kind, "fabrics" | "patterns">;
+type PreviewSource = { item: AnyItem; photoId: string } | { file: File };
+
+function coverPhotoId(item: AnyItem): string {
+  const photos: AnyItem[] = item.photos;
+  return (photos.find((photo) => photo.isCover) ?? photos[0]).id;
+}
+
+function GarmentPreview({ item, kind, unitSystem, onClose }: { item: AnyItem; kind: GarmentKind; unitSystem: UnitSystem; onClose: () => void }) {
+  const t = useTranslations();
+  const otherKind: GarmentKind = kind === "fabrics" ? "patterns" : "fabrics";
+  const [own, setOwn] = useState<PreviewSource>(() => ({ item, photoId: coverPhotoId(item) }));
+  const [other, setOther] = useState<PreviewSource | null>(null);
+  const [ownFile, setOwnFile] = useState<File | null>(null);
+  const [otherFile, setOtherFile] = useState<File | null>(null);
+  const [prompt, setPrompt] = useState(() => t("garmentPreview.promptText"));
+  const [picker, setPicker] = useState<{ items: AnyItem[]; tags: MetaItem[] } | null>(null);
+  const [loadingPicker, setLoadingPicker] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const showPhotoError = () => setMessage(t("garmentPreview.photoFailed"));
+
+  async function openPicker() {
+    setLoadingPicker(true);
+    setMessage(null);
+    try {
+      const params = buildListParams("", "name", emptyFilters(), "asc", 1, "all");
+      const responses = await Promise.all([
+        fetch(`/api/${otherKind}?${params.toString()}`),
+        fetch(`/api/tags?entityType=${entityByKind[otherKind]}`)
+      ]);
+      if (responses.some((response) => !response.ok)) throw new Error("Picker request failed");
+      const [items, tags] = await Promise.all(responses.map((response) => response.json()));
+      setPicker({ items: items.items, tags: tags.items });
+    } catch {
+      setMessage(t("common.error"));
+    } finally {
+      setLoadingPicker(false);
+    }
+  }
+
+  async function share() {
+    if (!ownFile || !otherFile) return;
+    setSharing(true);
+    setMessage(null);
+    const files = kind === "fabrics" ? [ownFile, otherFile] : [otherFile, ownFile];
+    const result = await shareGarmentPreview(files, prompt);
+    setSharing(false);
+    if (result.status === "failed") setMessage(t("garmentPreview.shareFailed"));
+    else if (!result.promptCopied) setMessage(t("garmentPreview.promptNotCopied"));
+  }
+
+  const slots: Record<GarmentKind, ReactNode> = {
+    [kind]: <PreviewPhoto key={kind} kind={kind} source={own} onSourceChange={setOwn} onReady={setOwnFile} onError={showPhotoError} />,
+    [otherKind]: other ? (
+      <PreviewPhoto
+        key={otherKind}
+        kind={otherKind}
+        source={other}
+        onSourceChange={setOther}
+        onReady={setOtherFile}
+        onError={showPhotoError}
+        onClear={() => {
+          setOther(null);
+          setMessage(null);
+        }}
+      />
+    ) : (
+      <section key={otherKind} className="space-y-2">
+        <h3 className="text-sm font-medium">{t(otherKind === "fabrics" ? "garmentPreview.fabricPhoto" : "garmentPreview.patternPhoto")}</h3>
+        <div className="flex gap-2 overflow-x-auto">
+          <button
+            type="button"
+            className="flex h-28 w-28 shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border bg-muted text-xs font-medium text-muted-foreground"
+            disabled={loadingPicker}
+            onClick={() => void openPicker()}
+          >
+            <Grid2X2 className="h-5 w-5" aria-hidden />
+            <span className="text-xs">{t("garmentPreview.choose")}</span>
+          </button>
+          <PhotoPicker
+            multiple={false}
+            onChange={(files) => {
+              if (!files?.[0]) return;
+              setMessage(null);
+              setOther({ file: files[0] });
+            }}
+          />
+        </div>
+      </section>
+    )
+  } as Record<GarmentKind, ReactNode>;
+
+  return (
+    <>
+      <div className="fixed inset-0 z-70 flex items-end overflow-x-hidden bg-black/40 p-0 md:items-center md:justify-center md:p-3" role="dialog" aria-modal="true" aria-label={t("garmentPreview.action")} onClick={onClose}>
+        <Card className="flex max-h-[92dvh] w-full max-w-full flex-col overflow-hidden rounded-b-none rounded-t-2xl p-0 shadow-xl md:max-h-[88dvh] md:max-w-lg md:rounded-b-md md:rounded-t-md" onClick={(event) => event.stopPropagation()}>
+          <div className="mx-auto mt-4 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/35 md:hidden" />
+          <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+            <h2 className="text-lg font-semibold">{t("garmentPreview.action")}</h2>
+            <Button type="button" variant="ghost" size="icon" aria-label={t("common.cancel")} onClick={onClose}>
+              <X className="h-4 w-4" aria-hidden />
+            </Button>
+          </div>
+          <div className="min-h-0 space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain px-4 pb-4">
+            {slots.fabrics}
+            {slots.patterns}
+            <label className="block space-y-1 text-sm font-medium">
+              <span>{t("garmentPreview.prompt")}</span>
+              <Textarea rows={5} value={prompt} onChange={(event) => setPrompt(event.target.value)} />
+            </label>
+          </div>
+          <div className="shrink-0 border-t border-border px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
+            {message ? <p role="alert" className="mb-2 text-sm text-destructive">{message}</p> : null}
+            <Button type="button" className="w-full" disabled={!ownFile || !other || !otherFile || sharing} onClick={() => void share()}>
+              <Share className="h-4 w-4" aria-hidden />
+              {t("garmentPreview.share")}
+            </Button>
+          </div>
+        </Card>
+      </div>
+      {picker ? (
+        <ModalPortal>
+          <ResourcePicker
+            kind={otherKind}
+            title={t(`${otherKind}.title`)}
+            initialItems={picker.items}
+            selectedIds={[]}
+            singleSelect
+            requirePhoto
+            resources={{
+              tags: picker.tags,
+              categories: [],
+              units: [],
+              fabricOptions: [],
+              patternOptions: [],
+              materialOptions: [],
+              colorOptions: collectColors([picker.items]),
+              sourceOptions: distinctValues(picker.items, "source"),
+              materialTypeOptions: distinctValues(picker.items, "materialType"),
+              patternTypeOptions: distinctValues(picker.items, "patternType"),
+              toolCategoryOptions: []
+            }}
+            unitSystem={unitSystem}
+            onItemClick={(nextItem) => {
+              setOther({ item: nextItem, photoId: coverPhotoId(nextItem) });
+              setPicker(null);
+            }}
+            onClose={() => setPicker(null)}
+          />
+        </ModalPortal>
+      ) : null}
+    </>
+  );
+}
+
+function PreviewPhoto({
+  kind,
+  source,
+  onSourceChange,
+  onReady,
+  onError,
+  onClear
+}: {
+  kind: GarmentKind;
+  source: PreviewSource;
+  onSourceChange: (source: PreviewSource) => void;
+  onReady: (file: File | null) => void;
+  onError: () => void;
+  onClear?: () => void;
+}) {
+  const t = useTranslations();
+  const [fileUrl, setFileUrl] = useState<string | null>(null);
+  const file = "file" in source ? source.file : null;
+  const photoId = "photoId" in source ? source.photoId : null;
+
+  // Prepare the file now: iOS rejects a share that has to load anything after the tap.
+  useEffect(() => {
+    let current = true;
+    onReady(null);
+    async function prepare() {
+      let blob: Blob | null = file;
+      if (!blob) {
+        const response = await fetch(`/api/photos/${photoId}/display`);
+        if (!response.ok) throw new Error("Photo request failed");
+        blob = await response.blob();
+      }
+      return toShareFile(blob, kind === "fabrics" ? "fabric.jpg" : "pattern.jpg");
+    }
+    prepare().then(
+      (prepared) => {
+        if (current) onReady(prepared);
+      },
+      () => {
+        if (current) onError();
+      }
+    );
+    return () => {
+      current = false;
+    };
+  }, [file, photoId, kind]);
+
+  useEffect(() => {
+    if (!file) {
+      setFileUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setFileUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  return (
+    <section className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="min-w-0 truncate text-sm font-medium">
+          {t(kind === "fabrics" ? "garmentPreview.fabricPhoto" : "garmentPreview.patternPhoto")}
+          {"item" in source ? <span className="font-normal text-muted-foreground"> · {source.item.name}</span> : null}
+        </h3>
+        {onClear ? (
+          <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={t("common.clear")} onClick={onClear}>
+            <X className="h-4 w-4" aria-hidden />
+          </Button>
+        ) : null}
+      </div>
+      <div className="flex gap-2 overflow-x-auto p-1">
+        {"item" in source ? (
+          source.item.photos.map((photo: AnyItem, index: number) => (
+            <button
+              key={photo.id}
+              type="button"
+              className={`h-28 w-28 shrink-0 overflow-hidden rounded-md bg-muted ${photo.id === source.photoId ? "ring-2 ring-primary" : ""}`}
+              aria-label={`${t("common.photos")} ${index + 1}`}
+              aria-pressed={photo.id === source.photoId}
+              onClick={() => onSourceChange({ item: source.item, photoId: photo.id })}
+            >
+              <img src={`/api/photos/${photo.id}/thumb`} alt="" className="h-full w-full object-cover" />
+            </button>
+          ))
+        ) : fileUrl ? (
+          <img src={fileUrl} alt="" className="h-28 w-28 shrink-0 rounded-md bg-muted object-cover ring-2 ring-primary" />
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 function PhotoLightbox({
   state,
   setState,
@@ -3072,7 +3356,7 @@ function PhotoLightbox({
   );
 }
 
-function PhotoPicker({ name, onChange }: { name?: string; onChange?: (files: FileList | null) => void }) {
+function PhotoPicker({ name, multiple = true, onChange }: { name?: string; multiple?: boolean; onChange?: (files: FileList | null) => void }) {
   const t = useTranslations();
   const inputClass = "sr-only";
   const labelClass = "flex h-28 w-28 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border bg-muted text-xs font-medium text-muted-foreground";
@@ -3091,7 +3375,7 @@ function PhotoPicker({ name, onChange }: { name?: string; onChange?: (files: Fil
       <label className={labelClass}>
         <Plus className="h-5 w-5" aria-hidden />
         <span>{t("common.album")}</span>
-        <input className={inputClass} name={name} type="file" accept="image/*" multiple onChange={handleChange} aria-label={t("common.album")} />
+        <input className={inputClass} name={name} type="file" accept="image/*" multiple={multiple} onChange={handleChange} aria-label={t("common.album")} />
       </label>
     </>
   );
