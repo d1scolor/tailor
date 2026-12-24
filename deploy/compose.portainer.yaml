@@ -3,7 +3,7 @@
 # Portainer, not here.
 services:
   tailor:
-    image: "${TAILOR_IMAGE_REPOSITORY:?Set TAILOR_IMAGE_REPOSITORY to the registry path without a tag}@sha256:fe57dcab468318d7c163ef109e0d4c67d81ceb0d07e4c86229e834d2252adc79"
+    image: "${TAILOR_IMAGE_REPOSITORY:?Set TAILOR_IMAGE_REPOSITORY to the registry path without a tag}@sha256:94d097f56a9b13d444d890d24cfe8cb456cbcaa7d4e763d31db5099b1da54f02"
     container_name: tailor
     restart: unless-stopped
     ports:
