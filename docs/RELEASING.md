@@ -69,6 +69,76 @@ docker compose ps
 Use a `sha-*` tag instead when the exact deployed commit must remain pinned.
 The public Compose example continues to use `latest`.
 
+## Automatic Portainer deployment
+
+The private deployment uses Forgejo; GitHub remains the public repository and
+publishes the public images and releases. Pushing `main` to Forgejo runs
+`.forgejo/workflows/deploy.yaml`, which checks, builds and smoke-tests a
+`linux/amd64` image and pushes it to the Forgejo registry. It then writes
+`compose.yaml`, pinned to that image's digest, to the generated `portainer`
+branch. Portainer polls the branch and redeploys when it changes. Do not edit
+the branch by hand; change `deploy/compose.portainer.yaml` on `main` instead.
+
+```bash
+git push forgejo main   # deploy
+git push origin main    # update the public repository
+```
+
+Changes merged on GitHub are not deployed until `main` is pulled and pushed to
+Forgejo. Keep regular backups of the data directory; see
+[Data safety](#data-safety).
+
+### Forgejo setup
+
+1. Create an empty repository, enable Actions and Packages, and make a runner
+   with the label `docker-build-x64` available to it.
+2. Add the Actions variable `REGISTRY_USER` and the secret `REGISTRY_TOKEN`, a
+   token for that user with package write access.
+3. Add the remote: `git remote add forgejo <repository-ssh-url>`.
+
+### Create the stack
+
+1. Back up Tailor and find the host path (`Source`) currently mounted at `/data`:
+
+   ```bash
+   docker inspect tailor --format '{{json .Mounts}}'
+   ```
+
+2. Stop the old container. If its data is inside a Portainer stack directory,
+   such as `/data/compose/<id>/data`, copy it elsewhere before removing the
+   stack, because Portainer may delete that directory. Preserve ownership:
+
+   ```bash
+   sudo mkdir -p /var/local/tailor
+   sudo cp -a <source> /var/local/tailor/data
+   ```
+
+   Then remove the old stack. Two containers must not use the same database.
+3. In Portainer, add a stack from a **Git repository**:
+   - Repository URL: the HTTPS URL of the Forgejo repository, with read
+     credentials if it is private. Add its registry to Portainer too.
+   - Reference: `refs/heads/portainer`
+   - Compose path: `compose.yaml`
+   - GitOps updates: **Polling**, for example every `5m`
+4. Set the stack's environment variables:
+
+   | Variable | Value |
+   | --- | --- |
+   | `TAILOR_DATA_DIR` | Required. Absolute host path, for example `/var/local/tailor/data` |
+   | `BASE_URL` | Required. The same address as before |
+   | `TAILOR_BIND_ADDRESS` | Defaults to `127.0.0.1` |
+   | `TAILOR_HOST_PORT` | Defaults to `3000` |
+
+   The optional settings in `.env.example` also apply, except `TAILOR_IMAGE`,
+   which CI sets. A new installation needs an existing empty
+   directory owned by UID 1000, `INITIAL_USERNAME` and `INITIAL_PASSWORD`.
+
+### Roll back
+
+Revert the bad change on `main`. For an immediate rollback, run
+`git revert` on the latest `portainer` commit and push that branch. The next
+successful Forgejo `main` build replaces it.
+
 ## Create a stable release
 
 Choose a semantic version following `MAJOR.MINOR.PATCH`. From a clean, current

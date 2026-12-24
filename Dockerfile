@@ -11,6 +11,10 @@ RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 COPY . .
 RUN npm run build
 
+# Used by the Forgejo deployment; ordinary image builds skip it.
+FROM build AS verify
+RUN npm run typecheck && npm run lint && npm test
+
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \

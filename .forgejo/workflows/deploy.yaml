@@ -1,0 +1,68 @@
+name: Deploy image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-image-main
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: forgejo.ref == 'refs/heads/main'
+    runs-on: docker-build-x64
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Check, build and smoke-test the image
+        run: |
+          set -eu
+          registry="${FORGEJO_SERVER_URL#https://}"
+          registry="${registry%/}"
+          test "$registry" != "$FORGEJO_SERVER_URL"
+          repository="$(printf '%s' "$FORGEJO_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          image="$registry/$repository:sha-$FORGEJO_SHA"
+          docker buildx build --platform linux/amd64 --target verify .
+          docker buildx build --platform linux/amd64 --load --tag "$image" \
+            --label "org.opencontainers.image.revision=$FORGEJO_SHA" .
+          sh scripts/smoke-test-image.sh "$image"
+          printf 'IMAGE=%s\nREGISTRY=%s\n' "$image" "$registry" >> "$FORGEJO_ENV"
+
+      - name: Publish tested image
+        env:
+          REGISTRY_USER: ${{ vars.REGISTRY_USER }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          set -eu
+          : "${REGISTRY_USER:?Set the Forgejo repository variable REGISTRY_USER}"
+          : "${REGISTRY_TOKEN:?Set the Forgejo Actions secret REGISTRY_TOKEN}"
+          DOCKER_CONFIG="$(mktemp -d)"
+          export DOCKER_CONFIG
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$REGISTRY_TOKEN" | docker login "$REGISTRY" --username "$REGISTRY_USER" --password-stdin
+          docker push "$IMAGE"
+          manifest="$(docker buildx imagetools inspect "$IMAGE" --format '{{json .Manifest}}')"
+          digest="$(printf '%s\n' "$manifest" | python3 -c 'import json, sys; print(json.load(sys.stdin)["digest"])')"
+          printf 'PUBLISHED_IMAGE=%s@%s\n' "${IMAGE%:*}" "$digest" >> "$FORGEJO_ENV"
+
+      - name: Pin the Portainer stack to this image
+        run: |
+          set -eu
+          auth_dir="$(mktemp -d)"
+          trap 'rm -rf "$auth_dir"' EXIT
+          cat > "$auth_dir/askpass" <<'ASKPASS'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' x-access-token ;;
+            *Password*) printf '%s\n' "$FORGEJO_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          ASKPASS
+          chmod 700 "$auth_dir/askpass"
+          export GIT_ASKPASS="$auth_dir/askpass" GIT_TERMINAL_PROMPT=0
+          bash scripts/update-portainer-branch.sh "$FORGEJO_SHA" "$PUBLISHED_IMAGE"

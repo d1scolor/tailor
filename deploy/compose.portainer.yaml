@@ -1,0 +1,30 @@
+# Template for the generated `portainer` branch. CI replaces the image line with
+# a published digest. The source is also public on GitHub: set values in Portainer, not here.
+services:
+  tailor:
+    image: "${TAILOR_IMAGE:?Set TAILOR_IMAGE to a published image reference}"
+    container_name: tailor
+    restart: unless-stopped
+    ports:
+      - "${TAILOR_BIND_ADDRESS:-127.0.0.1}:${TAILOR_HOST_PORT:-3000}:3000"
+    environment:
+      BASE_URL: "${BASE_URL:?Set BASE_URL to the public address of Tailor}"
+      # Only needed when the data directory is empty.
+      INITIAL_USERNAME: "${INITIAL_USERNAME:-}"
+      INITIAL_PASSWORD: "${INITIAL_PASSWORD:-}"
+      DEFAULT_LOCALE: "${DEFAULT_LOCALE:-en-AU}"
+      DEFAULT_UNIT_SYSTEM: "${DEFAULT_UNIT_SYSTEM:-metric}"
+      CURRENCY_CODE: "${CURRENCY_CODE:-}"
+      MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-20}"
+      MAX_BACKUP_MB: "${MAX_BACKUP_MB:-4096}"
+    volumes:
+      - type: bind
+        source: "${TAILOR_DATA_DIR:?Set TAILOR_DATA_DIR to the absolute host path of the data directory}"
+        target: /data
+        bind:
+          # Fail on a wrong path instead of starting with a new empty directory.
+          create_host_path: false
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
